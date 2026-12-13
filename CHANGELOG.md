@@ -10,7 +10,8 @@ First release.
   itself if the bridge stops. Snooze makes one fixed silence. `ack.mode: local` works without the silence API; an Ack whose silence cannot be made falls back to it
   for that group alone.
 - Resolved alerts take the question back and say how long they fired.
-- A 1-hour chart of the rule's metric with its threshold (Prometheus), or the panel image (Grafana).
+- A 1-hour chart of the rule's metric with its threshold (Prometheus), or the panel image (Grafana), also when the
+  bridge reaches Grafana at another address than its `root_url`.
 - A typed reply goes to an agent hook (a signed webhook or a command), which may ask back before it acts.
 - A dead-man's switch through an anypush channel's heartbeat, fed by Alertmanager's Watchdog alert.
 - Login with a QR code or a short code (OAuth device authorization). If anypush refuses the host name in the

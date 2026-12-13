@@ -118,6 +118,13 @@ func (mk *Maker) grafana(ctx context.Context, m *payload.Message) ([]byte, strin
 	if err != nil || gu.Host == "" {
 		return nil, "", ErrNone
 	}
+	// Grafana writes its links with its root_url, the payload's externalURL. The bridge may reach the same Grafana
+	// at another address (GRAFANA_URL, e.g. http://grafana:3000 in a compose network): a link on the root_url is
+	// fetched there.
+	var ext *url.URL
+	if e, err := url.Parse(strings.TrimRight(m.ExternalURL, "/")); err == nil && e.Host != "" {
+		ext = e
+	}
 	alerts := m.Firing()
 	if len(alerts) == 0 {
 		alerts = m.Alerts
@@ -130,10 +137,10 @@ func (mk *Maker) grafana(ctx context.Context, m *payload.Message) ([]byte, strin
 		if err != nil {
 			continue
 		}
-		switch {
-		case iu.Host == gu.Host && iu.Scheme == gu.Scheme:
-			return mk.fetch(ctx, a.ImageURL, mk.GrafanaToken)
-		case iu.Scheme == "https":
+		if own := rebase(gu, ext, iu); own != nil {
+			return mk.fetch(ctx, own.String(), mk.GrafanaToken)
+		}
+		if iu.Scheme == "https" {
 			// External image storage (S3, GCS, Azure): fetched without Grafana's token.
 			return mk.fetch(ctx, a.ImageURL, "")
 		}
@@ -142,21 +149,53 @@ func (mk *Maker) grafana(ctx context.Context, m *payload.Message) ([]byte, strin
 		return nil, "", ErrNone
 	}
 	for _, a := range alerts {
-		if u := renderURL(gu, a.PanelURL); u != "" {
+		if u := renderURL(gu, ext, a.PanelURL); u != "" {
 			return mk.fetch(ctx, u, mk.GrafanaToken)
 		}
 	}
 	return nil, "", ErrNone
 }
 
-// renderURL turns a panel address (…/d/<uid>/<slug>?orgId=1&viewPanel=2) into its render address on the same
-// Grafana. A panel address on another host is ignored.
-func renderURL(base *url.URL, panelURL string) string {
+// rebase returns u on base when u is an address of this Grafana: on base itself, or on its root_url ext (nil: none
+// known). Anything else is nil.
+func rebase(base, ext, u *url.URL) *url.URL {
+	var from *url.URL
+	switch {
+	case u.Host == "" || (u.Host == base.Host && u.Scheme == base.Scheme):
+		from = base
+	case ext != nil && u.Host == ext.Host && u.Scheme == ext.Scheme:
+		from = ext
+	default:
+		return nil
+	}
+	prefix := strings.TrimRight(from.Path, "/")
+	path := u.Path
+	if prefix != "" {
+		rest, ok := strings.CutPrefix(path, prefix)
+		if !ok || (rest != "" && !strings.HasPrefix(rest, "/")) {
+			return nil
+		}
+		path = rest
+	}
+	out := *u
+	out.Scheme, out.Host, out.User = base.Scheme, base.Host, nil
+	out.Path = strings.TrimRight(base.Path, "/") + path
+	out.RawPath = ""
+	return &out
+}
+
+// renderURL turns a panel address (…/d/<uid>/<slug>?orgId=1&viewPanel=2) into its render address on base. The panel
+// address is on base or on Grafana's root_url ext (nil: none known); one on another host is ignored.
+func renderURL(base, ext *url.URL, panelURL string) string {
 	if panelURL == "" {
 		return ""
 	}
-	p, err := url.Parse(panelURL)
-	if err != nil || (p.Host != "" && p.Host != base.Host) {
+	pu, err := url.Parse(panelURL)
+	if err != nil {
+		return ""
+	}
+	p := rebase(base, ext, pu)
+	if p == nil {
 		return ""
 	}
 	path := strings.TrimPrefix(p.Path, strings.TrimRight(base.Path, "/"))

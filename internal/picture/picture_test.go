@@ -147,9 +147,55 @@ func TestRenderURL(t *testing.T) {
 		"https://grafana.example.com/grafana/d/abc/latency":                         "",
 		"https://grafana.example.com/grafana/alerting/grafana/abc/view?viewPanel=2": "",
 	} {
-		if got := renderURL(base, in); got != want {
+		if got := renderURL(base, nil, in); got != want {
 			t.Errorf("%s:\n got %s\nwant %s", in, got, want)
 		}
+	}
+}
+
+// Grafana links with its root_url; the bridge may reach it at another address. Seen in the rehearsal: root_url
+// http://localhost:3000/, GRAFANA_URL http://grafana:3000.
+func TestRenderURLOnTheRootURL(t *testing.T) {
+	base, _ := url.Parse("http://grafana:3000")
+	ext, _ := url.Parse("http://localhost:3000")
+	sub, _ := url.Parse("https://ops.example.com/grafana")
+	for _, c := range []struct {
+		ext      *url.URL
+		in, want string
+	}{
+		{ext, "http://localhost:3000/d/checkout?from=1&orgId=1&to=2&viewPanel=1",
+			"http://grafana:3000/render/d-solo/checkout/_?from=now-1h&height=500&orgId=1&panelId=1&to=now&tz=UTC&width=1000"},
+		{sub, "https://ops.example.com/grafana/d/abc/latency?viewPanel=2",
+			"http://grafana:3000/render/d-solo/abc/latency?from=now-1h&height=500&panelId=2&to=now&tz=UTC&width=1000"},
+		{sub, "https://ops.example.com/other/d/abc/latency?viewPanel=2", ""},
+		{ext, "https://localhost:3000/d/abc/latency?viewPanel=2", ""},
+		{ext, "http://evil.example.net/d/abc/latency?viewPanel=2", ""},
+		{nil, "http://localhost:3000/d/abc/latency?viewPanel=2", ""},
+	} {
+		if got := renderURL(base, c.ext, c.in); got != c.want {
+			t.Errorf("%s:\n got %s\nwant %s", c.in, got, c.want)
+		}
+	}
+}
+
+func TestGrafanaImageOnTheRootURLIsFetchedFromGrafana(t *testing.T) {
+	var auth []string
+	grafana := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = append(auth, r.URL.Path+" "+r.Header.Get("Authorization"))
+		_, _ = w.Write(pngBytes)
+	}))
+	defer grafana.Close()
+	mk := &Maker{GrafanaURL: grafana.URL, GrafanaToken: "glsa_x", HTTP: grafana.Client()}
+	m := grafanaMessage("http://localhost:3000/", "http://localhost:3000/public/img/attachments/a.png",
+		"http://localhost:3000/d/abc/disk?viewPanel=2")
+	_, ct, err := mk.Picture(context.Background(), m)
+	if err != nil || ct != "image/png" || len(auth) != 1 || auth[0] != "/public/img/attachments/a.png Bearer glsa_x" {
+		t.Fatalf("image: %v %q %v", err, ct, auth)
+	}
+	auth = nil
+	_, _, err = mk.Picture(context.Background(), grafanaMessage("http://localhost:3000/", "", "http://localhost:3000/d/abc/disk?viewPanel=2"))
+	if err != nil || len(auth) != 1 || !strings.HasPrefix(auth[0], "/render/d-solo/abc/disk ") {
+		t.Fatalf("render: %v %v", err, auth)
 	}
 }
 

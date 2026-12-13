@@ -261,7 +261,7 @@ and the environment wins over it. Unknown keys are an error. Every secret also h
 | `ANYPUSH_WEBHOOK_HMAC_SECRET_FILE` | | Grafana's HMAC signature. `_HMAC_TIMESTAMP_HEADER` if you set one in Grafana. |
 | `ANYPUSH_WEBHOOK_TLS_CERT`, `_TLS_KEY` | | Serve the webhook over HTTPS. |
 | `ANYPUSH_ALERTMANAGER_URL` | the webhook's `externalURL` | For silences. `_USERNAME`, `_PASSWORD_FILE` if it needs them. |
-| `ANYPUSH_GRAFANA_URL`, `_TOKEN_FILE` | | Grafana silences and panel images. |
+| `ANYPUSH_GRAFANA_URL`, `_TOKEN_FILE` | | Grafana silences and panel images. The address the bridge reaches Grafana at; links on Grafana's `root_url` are fetched there. |
 | `ANYPUSH_PROMETHEUS_URL` | | Draws a chart for each alert. |
 | `ANYPUSH_ACK_MODE` | `auto` | `silence`, `local` (only stops asking; no API needed), or `auto`. |
 | `ANYPUSH_ACK_SLICE`, `_ACK_MAX` | `15m`, `8h` | How long each Ack silence lasts, and how long it may be extended. |
