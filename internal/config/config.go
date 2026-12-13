@@ -216,6 +216,27 @@ func Load(path string, env func(string) string) (*Config, error) {
 	return c, c.check()
 }
 
+// DefaultName is the name shown in the app: "Alertmanager (<host>)", or plain "Alertmanager" when the host name says
+// nothing a person would recognise, such as the container ID Docker and Podman give a container as its host name.
+func DefaultName(host string) string {
+	if host == "" || isContainerID(host) {
+		return "Alertmanager"
+	}
+	return "Alertmanager (" + host + ")"
+}
+
+func isContainerID(h string) bool {
+	if len(h) != 12 && len(h) != 64 {
+		return false
+	}
+	for _, r := range h {
+		if (r < '0' || r > '9') && (r < 'a' || r > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
 func (c *Config) fill(env func(string) string) {
 	if c.Anypush.URL == "" {
 		c.Anypush.URL = "https://anypush.app"
@@ -223,10 +244,7 @@ func (c *Config) fill(env func(string) string) {
 	c.Anypush.URL = strings.TrimRight(c.Anypush.URL, "/")
 	if c.Anypush.Name == "" {
 		host, _ := os.Hostname()
-		if host == "" {
-			host = "bridge"
-		}
-		c.Anypush.Name = "Alertmanager (" + host + ")"
+		c.Anypush.Name = DefaultName(host)
 	}
 	if c.StateDir == "" {
 		c.StateDir = DefaultStateDir(env)

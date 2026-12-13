@@ -13,7 +13,7 @@ First release.
 - A typed reply goes to an agent hook (a signed webhook or a command), which may ask back before it acts.
 - A dead-man's switch through an anypush channel's heartbeat, fed by Alertmanager's Watchdog alert.
 - Login with a QR code or a short code (OAuth device authorization). If anypush refuses the host name in the
-  client name, the bridge registers as `Alertmanager`.
+  client name, the bridge registers as `Alertmanager`. A container ID as host name is left out of the name.
 - Every question and notification carries an idempotency key when anypush accepts one, so a crash between
   sending and saving does not ask twice.
 - `init`, `doctor`, `test`, `status`, `logout`; `/metrics`, a Grafana dashboard and alert rules for the bridge.

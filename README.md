@@ -266,7 +266,7 @@ and the environment wins over it. Unknown keys are an error. Every secret also h
 | `ANYPUSH_STORM_CAP` | `20` | Open questions before alerts go into one summary. |
 | `ANYPUSH_WATCHDOG_URL_FILE` | | A plain channel's address. |
 | `ANYPUSH_AGENT_URL` or `_AGENT_COMMAND` | | The agent hook. `_AGENT_TIMEOUT` (10m), `_AGENT_FOLLOWUP_SENSITIVE` (true), `_AGENT_FOLLOWUP_LIMIT` (3). |
-| `ANYPUSH_NAME` | `Alertmanager (<host>)` | The name shown in the app. anypush refuses names that could pass for its own (with words such as admin, support or official); the bridge then uses `Alertmanager`. |
+| `ANYPUSH_NAME` | `Alertmanager (<host>)`, or `Alertmanager` when the host name is a container ID | The name shown in the app. anypush refuses names that could pass for its own (with words such as admin, support or official); the bridge then uses `Alertmanager`. |
 | `ANYPUSH_LOG_LEVEL`, `_LOG_FORMAT` | `info`, `json` | |
 
 Profiles (YAML only) change the answers, ringing, `sensitive`, or turn questions into plain notifications (`notify: true`) for alerts that match labels:

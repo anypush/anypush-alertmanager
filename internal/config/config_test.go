@@ -87,3 +87,17 @@ func TestStateDirDefaults(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestDefaultNameLeavesOutAContainerID(t *testing.T) {
+	for host, want := range map[string]string{
+		"sysmon-01":                "Alertmanager (sysmon-01)",
+		"c4f09cd5d93d":             "Alertmanager",
+		"":                         "Alertmanager",
+		strings.Repeat("ab12", 16): "Alertmanager",
+		"deadbeefcafe-1":           "Alertmanager (deadbeefcafe-1)",
+	} {
+		if got := DefaultName(host); got != want {
+			t.Errorf("DefaultName(%q) = %q, want %q", host, got, want)
+		}
+	}
+}
