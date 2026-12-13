@@ -3,7 +3,9 @@
 Get your alerts on your phone, acknowledge them with one tap, and hand one to your agent with a typed sentence.
 It works with [anypush](https://anypush.app), an app for Android and iPhone.
 
-<!-- HERO: the README film from the owner's phone goes here at release (assets/hero.gif). -->
+![An alert reaches the bridge, the phone asks with a chart and two answers, Ack is tapped, and Alertmanager shows a silence created via anypush.](docs/img/ack-loop.gif)
+
+<sub>Real screens from one alert on 13 Dec 2026: the phone, and the Alertmanager it acked. Name hidden.</sub>
 
 - **Ack from the lock screen.** Each alert group arrives as one question with **Ack** and **Snooze 1h**. Ack
   silences the group in Alertmanager (or Grafana) for as long as it fires, and the phone says who took it.
@@ -26,8 +28,6 @@ It works with [anypush](https://anypush.app), an app for Android and iPhone.
 | **The bridge** (this repository) | 60 seconds | Everything above: Ack and Snooze as silences, a reply to your agent, team, watchdog, charts. |
 
 ### 10 seconds: a channel address, notifications only
-
-<!-- ADAPTER: confirmed against the live platform before release. -->
 
 In the app, make a channel and copy its address. Add `/alertmanager` to the end. Keep it secret: anyone who has
 the address can send to your phone.
@@ -161,6 +161,8 @@ If a silence API does not answer when someone taps Ack, that Ack only stops the 
 does not answer and why.
 
 Panel images need Grafana's image renderer service. Without it, alerts arrive without a picture.
+
+![Three Grafana 13 screens: the webhook contact point pointing at the bridge, the notification policy that uses it, and an alert rule.](docs/img/grafana-setup.png)
 
 ## What happens on the phone
 
