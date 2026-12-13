@@ -38,6 +38,7 @@ type fakeRelay struct {
 	fail     error // returned by the next SendAsk/SendNotify, then cleared
 	lost     bool
 	keys     map[string]int64 // idempotency key -> id, like the platform
+	onCancel func(id int64)   // runs after a question is taken back, as the relay's long poll would end
 }
 
 func (r *fakeRelay) take() error {
@@ -75,6 +76,9 @@ func (r *fakeRelay) CancelAsk(_ context.Context, id int64) (relay.Answer, error)
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.cancels = append(r.cancels, id)
+	if r.onCancel != nil {
+		r.onCancel(id)
+	}
 	return relay.Answer{ID: id, Status: "cancelled"}, nil
 }
 

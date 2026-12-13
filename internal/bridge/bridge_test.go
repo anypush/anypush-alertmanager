@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -408,7 +409,7 @@ func TestIdempotencyKeyStopsADoubleAskAfterACrash(t *testing.T) {
 	_ = r.b.Receive(body)
 	// Crash between send and save: the ask went out, the group was never stored. The item is still in the inbox.
 	items, _ := r.st.Pending(1)
-	if _, _, err := r.b.handle(ctx, items[0]); err != nil {
+	if _, err := r.b.handle(ctx, items[0], func(string, *Group) error { return nil }); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := r.b.WorkInbox(ctx); err != nil {
@@ -462,5 +463,60 @@ func TestParseHuman(t *testing.T) {
 		if got, err := parseHuman(in); err != nil || got != want {
 			t.Errorf("%q = %s, %v", in, got, err)
 		}
+	}
+}
+
+// Taking the question back on a resolve ends the answer worker's long poll at once; the worker must then see the
+// resolved group, or it saves the firing one over it and the next episode neither rings nor gets past the
+// duplicate check (seen in the rehearsal of 2026-12-13).
+func TestACancelledQuestionDoesNotUndoTheResolve(t *testing.T) {
+	r := newRig(t, Config{RingCritical: true})
+	gl := map[string]string{"alertname": "Down"}
+	crit := map[string]string{"alertname": "Down", "severity": "critical"}
+	_ = r.send("firing", gl, alert{labels: crit})
+	key := groupKey(gl)
+	var wg sync.WaitGroup
+	r.relay.onCancel = func(id int64) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_ = r.b.OnAnswer(context.Background(), key, id, false, relay.Answer{ID: id, Status: "cancelled"})
+		}()
+		time.Sleep(20 * time.Millisecond) // let the answer worker queue on the lock before the save
+	}
+	r.clk.Add(time.Minute)
+	_ = r.send("resolved", gl, alert{labels: crit})
+	wg.Wait()
+	r.relay.onCancel = nil
+	if g := r.group(gl); g.Status != "resolved" {
+		t.Fatalf("status %s after the resolve", g.Status)
+	}
+	r.clk.Add(5 * time.Second)
+	_ = r.send("firing", gl, alert{labels: crit})
+	if a, _, _ := r.relay.counts(); a != 2 {
+		t.Fatalf("asks %d: the new episode was not asked", a)
+	}
+	if ask, _ := r.relay.lastAsk(); !ask.Ring {
+		t.Fatal("the new episode did not ring")
+	}
+}
+
+func TestCriticalRingsAgainInTheNextEpisode(t *testing.T) {
+	r := newRig(t, Config{RingCritical: true})
+	gl := map[string]string{"alertname": "Down"}
+	crit := map[string]string{"alertname": "Down", "severity": "critical"}
+	_ = r.send("firing", gl, alert{labels: crit})
+	if ask, _ := r.relay.lastAsk(); !ask.Ring {
+		t.Fatal("first episode did not ring")
+	}
+	r.clk.Add(time.Minute)
+	_ = r.send("resolved", gl, alert{labels: crit})
+	r.clk.Add(10 * time.Minute)
+	_ = r.send("firing", gl, alert{labels: crit})
+	if a, _, _ := r.relay.counts(); a != 2 {
+		t.Fatalf("asks %d", a)
+	}
+	if ask, _ := r.relay.lastAsk(); !ask.Ring {
+		t.Fatal("the next episode did not ring")
 	}
 }

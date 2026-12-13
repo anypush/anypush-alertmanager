@@ -9,7 +9,8 @@ First release.
 - Ack makes a 15-minute silence that the bridge extends while the alert fires (up to 8 hours) and that ends by
   itself if the bridge stops. Snooze makes one fixed silence. `ack.mode: local` works without the silence API; an Ack whose silence cannot be made falls back to it
   for that group alone.
-- Resolved alerts take the question back and say how long they fired.
+- Resolved alerts take the question back and say how long they fired. A group that fires again starts a new
+  episode: a critical one rings again.
 - A 1-hour chart of the rule's metric with its threshold (Prometheus), or the panel image (Grafana), also when the
   bridge reaches Grafana at another address than its `root_url`.
 - A typed reply goes to an agent hook (a signed webhook or a command), which may ask back before it acts.

@@ -251,7 +251,19 @@ func (b *Bridge) WorkInbox(ctx context.Context) (worked bool, err error) {
 		if !b.relay.GrantValid() {
 			return worked, relay.ErrGrantLost
 		}
-		gkey, g, err := b.handle(ctx, it)
+		gkey, err := b.handle(ctx, it, func(key string, g *Group) error {
+			var save any // a nil *Group must not reach Done as a non-nil interface: it would store "null"
+			if g != nil {
+				save = g
+			}
+			if err := b.st.Done(it.Seq, key, save); err != nil {
+				return fmt.Errorf("%w: %v", errSave, err)
+			}
+			return nil
+		})
+		if errors.Is(err, errSave) {
+			return worked, err
+		}
 		if err != nil {
 			var te *relay.ToolError
 			if errors.As(err, &te) || errors.Is(err, errDrop) || b.now().Sub(it.Received) > 24*time.Hour {
@@ -269,32 +281,40 @@ func (b *Bridge) WorkInbox(ctx context.Context) (worked bool, err error) {
 			b.m.RelayErrors.Inc("inbox")
 			return worked, err
 		}
-		var save any // a nil *Group must not reach Done as a non-nil interface: it would store "null"
-		if g != nil {
-			save = g
-		}
-		if err := b.st.Done(it.Seq, gkey, save); err != nil {
-			return worked, err
-		}
 		worked = true
 	}
 	return worked, nil
 }
 
-var errDrop = errors.New("not an alert notification")
+var (
+	errDrop = errors.New("not an alert notification")
+	errSave = errors.New("could not save")
+)
 
-// handle works one notification. It returns the group to save, or nil when nothing is to be saved.
-func (b *Bridge) handle(ctx context.Context, it store.Item) (string, *Group, error) {
+// handle works one notification and gives done the group to save (nil when nothing is to be saved). done runs
+// before the lock is let go: taking a question back ends its long poll at once, and the answer worker must then
+// read the group as this notification left it, not as it was before (a resolve it did not see would keep the
+// episode open, and the next one would not ring).
+func (b *Bridge) handle(ctx context.Context, it store.Item, done func(string, *Group) error) (string, error) {
 	msg, err := payload.Parse(it.Body)
 	if err != nil {
-		return "", nil, fmt.Errorf("%w: %v", errDrop, err)
+		return "", fmt.Errorf("%w: %v", errDrop, err)
 	}
 	if b.isWatchdog(msg) {
 		b.heartbeat(ctx)
-		return "", nil, nil
+		return "", done("", nil)
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	key, g, err := b.work(ctx, it, msg)
+	if err != nil {
+		return key, err
+	}
+	return key, done(key, g)
+}
+
+// work acts on one notification for its group. It returns the group to save, or nil. The caller holds b.mu.
+func (b *Bridge) work(ctx context.Context, it store.Item, msg *payload.Message) (string, *Group, error) {
 	now := b.now()
 	g := &Group{}
 	found, err := b.st.GetGroup(msg.GroupKey, g)
