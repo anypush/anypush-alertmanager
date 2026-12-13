@@ -19,6 +19,13 @@ The service name comes from the alert's `service` label. Labels are written by w
 the hook accepts only a plain name and never passes it to a shell. Give the account that runs the hook the right
 to restart those services and nothing more.
 
+With rootless Podman and the bridge under systemd, start the restart in its own scope. Otherwise the restarted
+container's monitor process joins the bridge's unit, and stopping the bridge stops that container too:
+
+```sh
+RESTART_CMD='["systemd-run", "--user", "--scope", "--quiet", "podman", "restart", "{service}"]'
+```
+
 ## n8n-workflow.json: a signed webhook into n8n
 
 Import it in n8n, set `ANYPUSH_AGENT_SECRET` and `NODE_FUNCTION_ALLOW_BUILTIN=crypto` in n8n's environment, and
