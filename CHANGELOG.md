@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-12-13)
+
+- Metrics: every series the Grafana dashboard reads now exists at zero from the start. Before, an answer, an
+  outcome or a time to acknowledge appeared only when it first happened, so `increase()` did not count the first
+  one after a start, and a quiet setup's dashboard showed no acks at all.
+
 ## 0.1.0 (2026-12-13)
 
 First release.

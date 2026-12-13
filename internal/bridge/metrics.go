@@ -27,7 +27,7 @@ type Metrics struct {
 // NewMetrics registers the bridge's metrics.
 func NewMetrics(r *metrics.Registry) *Metrics {
 	const p = "anypush_alertmanager_"
-	return &Metrics{
+	m := &Metrics{
 		Reg:           r,
 		Webhooks:      r.Counter(p+"webhook_requests_total", "Webhook requests by HTTP status code.", "code"),
 		Asks:          r.Counter(p+"asks_total", "Alert groups sent to the phone, by severity and how.", "severity", "how"),
@@ -47,4 +47,24 @@ func NewMetrics(r *metrics.Registry) *Metrics {
 		Dropped:       r.Counter(p+"notifications_dropped_total", "Notifications not acted on, by why.", "why"),
 		RingLowered:   r.Counter(p+"ring_lowered_total", "Questions that were to ring and did not, because of the person's settings."),
 	}
+	// The first ack after a start must show on the dashboard: start every series it reads at zero.
+	sets := func(vals ...string) [][]string {
+		out := make([][]string, len(vals))
+		for i, v := range vals {
+			out[i] = []string{v}
+		}
+		return out
+	}
+	severities := []string{"critical", "page", "warning", "error", "info", "other"}
+	m.Answers.Init(sets("ack", "snooze", "instruction")...)
+	m.Outcomes.Init(sets("acked", "snoozed", "agent", "unanswered", "expired")...)
+	m.TimeToAnswer.Init(sets(severities...)...)
+	for _, s := range severities {
+		for _, how := range []string{"asked", "notify", "digest", "replaced"} {
+			m.Asks.Init([]string{s, how})
+		}
+	}
+	m.Asks.Init([]string{"other", "digest_sent"})
+	m.Silences.Init(sets("created", "extended", "expired_resolved")...)
+	return m
 }

@@ -2,8 +2,8 @@ apiVersion: v2
 name: anypush-alertmanager
 description: Alerts from Prometheus Alertmanager and Grafana on your phone through anypush, with Ack and Snooze.
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.1.1
+appVersion: "0.1.1"
 home: https://github.com/anypush/anypush-alertmanager
 sources: [https://github.com/anypush/anypush-alertmanager]
 keywords: [alertmanager, grafana, prometheus, alerting, push, notifications, anypush]
@@ -19,6 +19,6 @@ annotations:
       url: https://github.com/anypush/anypush-alertmanager#readme
   artifacthub.io/images: |
     - name: anypush-alertmanager
-      image: ghcr.io/anypush/anypush-alertmanager:0.1.0
+      image: ghcr.io/anypush/anypush-alertmanager:0.1.1
   artifacthub.io/containsSecurityUpdates: "false"
   artifacthub.io/prerelease: "false"

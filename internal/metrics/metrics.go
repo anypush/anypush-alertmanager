@@ -94,6 +94,16 @@ func (v *Vec) get(lv []string) *series {
 	return s
 }
 
+// Init makes the series for each label set exist at zero, so that increase() and rate() also count
+// the first event after a start: Prometheus cannot see a series grow from a value it never scraped.
+func (v *Vec) Init(sets ...[]string) {
+	v.r.mu.Lock()
+	for _, lv := range sets {
+		v.get(lv)
+	}
+	v.r.mu.Unlock()
+}
+
 // Inc adds one.
 func (v *Vec) Inc(lv ...string) { v.Add(1, lv...) }
 
