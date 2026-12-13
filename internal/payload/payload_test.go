@@ -89,3 +89,37 @@ func TestMixedSeverityTakesTheHighest(t *testing.T) {
 		t.Fatal()
 	}
 }
+
+// Recorded from Grafana 13.3.3 in the rehearsal: a Grafana-managed rule through a webhook contact point.
+func TestRecordedGrafana(t *testing.T) {
+	m := load(t, "grafana-13.3.3-firing.json")
+	a := m.Alerts[0]
+	if m.Source() != Grafana || m.AlertName() != "CheckoutSlowGrafana" || m.Severity() != "critical" || m.OrgID != 1 {
+		t.Fatalf("%v %q %q %d", m.Source(), m.AlertName(), m.Severity(), m.OrgID)
+	}
+	if a.Values["A"] != 2.4 || a.PanelURL == "" || a.SilenceURL == "" || a.ImageURL != "" || len(m.Firing()) != 1 {
+		t.Fatalf("%+v", a)
+	}
+	if !strings.HasPrefix(m.GroupKey, "{}/{alertname=") {
+		t.Fatalf("group key %q", m.GroupKey)
+	}
+	r := load(t, "grafana-13.3.3-resolved.json")
+	if r.Status != "resolved" || len(r.Firing()) != 0 || r.GroupKey != m.GroupKey || r.ContentHash() == m.ContentHash() {
+		t.Fatalf("resolved: %q %d %q", r.Status, len(r.Firing()), r.GroupKey)
+	}
+}
+
+func TestRecordedAlertmanager(t *testing.T) {
+	m := load(t, "alertmanager-0.35.1-firing.json")
+	if m.Source() != Alertmanager || m.AlertName() != "HighLatency" || m.Severity() != "critical" {
+		t.Fatalf("%v %q %q", m.Source(), m.AlertName(), m.Severity())
+	}
+	a := m.Alerts[0]
+	if len(m.Firing()) != 1 || a.Fingerprint == "" || !strings.Contains(a.GeneratorURL, "g0.expr=") {
+		t.Fatalf("%+v", a)
+	}
+	r := load(t, "alertmanager-0.35.1-resolved.json")
+	if r.Status != "resolved" || len(r.Firing()) != 0 || r.GroupKey != m.GroupKey || r.ContentHash() == m.ContentHash() {
+		t.Fatalf("resolved: %q %d %q", r.Status, len(r.Firing()), r.GroupKey)
+	}
+}

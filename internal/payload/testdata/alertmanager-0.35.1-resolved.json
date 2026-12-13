@@ -1,0 +1,44 @@
+{
+  "receiver": "capture",
+  "status": "resolved",
+  "alerts": [
+    {
+      "status": "resolved",
+      "labels": {
+        "alertname": "HighLatency",
+        "instance": "checkout:8080",
+        "job": "checkout",
+        "service": "checkout",
+        "severity": "critical"
+      },
+      "annotations": {
+        "runbook_url": "https://github.com/anypush/anypush-alertmanager/blob/main/examples/compose/RUNBOOK.md",
+        "summary": "Checkout p99 latency is 2.4s, above 1s."
+      },
+      "startsAt": "2026-12-13T20:54:44.55Z",
+      "endsAt": "2026-12-13T20:55:36Z",
+      "generatorURL": "http://7747fe171369:9090/graph?g0.expr=checkout_latency_p99_seconds+%3E+1&g0.tab=1",
+      "fingerprint": "86f2a36a45e4fa03"
+    }
+  ],
+  "notification_reason": "all alerts resolved",
+  "groupLabels": {
+    "alertname": "HighLatency"
+  },
+  "commonLabels": {
+    "alertname": "HighLatency",
+    "instance": "checkout:8080",
+    "job": "checkout",
+    "service": "checkout",
+    "severity": "critical"
+  },
+  "commonAnnotations": {
+    "runbook_url": "https://github.com/anypush/anypush-alertmanager/blob/main/examples/compose/RUNBOOK.md",
+    "summary": "Checkout p99 latency is 2.4s, above 1s."
+  },
+  "routeLabels": {},
+  "externalURL": "http://6e0e29986792:9093",
+  "version": "4",
+  "groupKey": "{}/{}:{alertname=\"HighLatency\"}",
+  "truncatedAlerts": 0
+}

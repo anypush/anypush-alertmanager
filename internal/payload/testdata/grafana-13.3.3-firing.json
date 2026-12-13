@@ -1,0 +1,58 @@
+{
+  "receiver": "capture",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "CheckoutSlowGrafana",
+        "grafana_folder": "Rehearsal",
+        "instance": "checkout:8080",
+        "job": "checkout",
+        "service": "checkout",
+        "severity": "critical"
+      },
+      "annotations": {
+        "summary": "Checkout p99 latency is above 1s (Grafana-managed rule)."
+      },
+      "startsAt": "2026-12-13T19:38:30Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://localhost:3000/alerting/grafana/checkout-slow/view?orgId=1",
+      "fingerprint": "3204dd9d3824fedd",
+      "silenceURL": "http://localhost:3000/alerting/silence/new?alertmanager=grafana&matcher=__alert_rule_uid__%3Dcheckout-slow&matcher=instance%3Dcheckout%3A8080&matcher=job%3Dcheckout&matcher=service%3Dcheckout&matcher=severity%3Dcritical&orgId=1",
+      "dashboardURL": "http://localhost:3000/d/checkout?from=1797187110000&orgId=1&to=1797190768430",
+      "panelURL": "http://localhost:3000/d/checkout?from=1797187110000&orgId=1&to=1797190768430&viewPanel=1",
+      "ruleUID": "checkout-slow",
+      "values": {
+        "A": 2.4,
+        "C": 1
+      },
+      "valueString": "[ var='A' labels={__name__=checkout_latency_p99_seconds, instance=checkout:8080, job=checkout, service=checkout} type='query' value=2.4 ], [ var='C' labels={__name__=checkout_latency_p99_seconds, instance=checkout:8080, job=checkout, service=checkout} type='threshold' value=1 ]",
+      "orgId": 1
+    }
+  ],
+  "groupLabels": {
+    "alertname": "CheckoutSlowGrafana",
+    "grafana_folder": "Rehearsal"
+  },
+  "commonLabels": {
+    "alertname": "CheckoutSlowGrafana",
+    "grafana_folder": "Rehearsal",
+    "instance": "checkout:8080",
+    "job": "checkout",
+    "service": "checkout",
+    "severity": "critical"
+  },
+  "commonAnnotations": {
+    "summary": "Checkout p99 latency is above 1s (Grafana-managed rule)."
+  },
+  "externalURL": "http://localhost:3000/",
+  "appVersion": "13.3.3",
+  "version": "1",
+  "groupKey": "{}/{alertname=\"CheckoutSlowGrafana\"}:{alertname=\"CheckoutSlowGrafana\", grafana_folder=\"Rehearsal\"}",
+  "truncatedAlerts": 0,
+  "orgId": 1,
+  "title": "[FIRING:1] CheckoutSlowGrafana Rehearsal (checkout:8080 checkout checkout critical)",
+  "state": "alerting",
+  "message": "**Firing**\n\nValue: A=2.4, C=1\nLabels:\n - alertname = CheckoutSlowGrafana\n - grafana_folder = Rehearsal\n - instance = checkout:8080\n - job = checkout\n - service = checkout\n - severity = critical\nAnnotations:\n - summary = Checkout p99 latency is above 1s (Grafana-managed rule).\nSource: http://localhost:3000/alerting/grafana/checkout-slow/view?orgId=1\nSilence: http://localhost:3000/alerting/silence/new?alertmanager=grafana&matcher=__alert_rule_uid__%3Dcheckout-slow&matcher=instance%3Dcheckout%3A8080&matcher=job%3Dcheckout&matcher=service%3Dcheckout&matcher=severity%3Dcritical&orgId=1\nDashboard: http://localhost:3000/d/checkout?from=1797187110000&orgId=1&to=1797190768430\nPanel: http://localhost:3000/d/checkout?from=1797187110000&orgId=1&to=1797190768430&viewPanel=1\n"
+}
