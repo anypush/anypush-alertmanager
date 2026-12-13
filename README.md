@@ -145,6 +145,8 @@ Grafana has no plugin type for contact points, so the bridge takes Grafana's web
 3. Optional: under **HMAC signature**, set a secret and give the bridge the same one in
    `ANYPUSH_WEBHOOK_HMAC_SECRET_FILE`.
 4. Add the contact point to a notification policy.
+5. To try it, fire a real rule (or run `anypush-alertmanager test`): Grafana 13 has no contact-point test button
+   for webhooks any more. A group that was open when you changed the policy may stay until it resolves.
 
 To let Ack silence Grafana-managed alerts, and to fetch panel images, give the bridge a service-account token with
 the Editor role (it needs to read and write silences, and to render panels):
