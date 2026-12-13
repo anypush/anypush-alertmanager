@@ -469,8 +469,10 @@ func (a *app) loginUntil(ctx context.Context) error {
 	}
 }
 
-// resolveMode decides auto: silences when the configured API answers, else local. With no API configured the
-// bridge uses the address each webhook names, and falls back to a local ack per group when that fails.
+// resolveMode decides auto: silences. It probes the configured APIs only to say early when one does not
+// answer; it does not give up on them, because an API that is restarting with the bridge answers a minute
+// later. Each Ack tries its silence and falls back to a local ack for that group when it fails. With no API
+// configured the bridge uses the address each webhook names.
 func (a *app) resolveMode(ctx context.Context, b *bridge.Bridge) {
 	if a.cfg.Ack.Mode != bridge.ModeAuto {
 		b.SetMode(a.cfg.Ack.Mode)
@@ -491,9 +493,8 @@ func (a *app) resolveMode(ctx context.Context, b *bridge.Bridge) {
 			cancel()
 		}
 		if err != nil {
-			a.log.Warn("the silence API does not answer; acks stay on this bridge (ack mode local)", "source", g.Source, "err", err)
-			b.SetMode(bridge.ModeLocal)
-			return
+			a.log.Warn("the silence API does not answer now; an Ack that still cannot make its silence stops only the questions",
+				"source", g.Source, "err", err)
 		}
 	}
 	b.SetMode(bridge.ModeSilence)

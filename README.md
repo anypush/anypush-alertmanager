@@ -147,12 +147,16 @@ Grafana has no plugin type for contact points, so the bridge takes Grafana's web
 4. Add the contact point to a notification policy.
 
 To let Ack silence Grafana-managed alerts, and to fetch panel images, give the bridge a service-account token with
-the Editor role:
+the Editor role (it needs to read and write silences, and to render panels):
 
 ```sh
 ANYPUSH_GRAFANA_URL=https://grafana.example.com
 ANYPUSH_GRAFANA_TOKEN_FILE=/run/secrets/grafana-token
 ```
+
+If a silence API does not answer when someone taps Ack, that Ack only stops the questions for the group (as in
+`ack.mode: local`) and the confirmation says so; the next Ack tries the API again. `doctor` says which API
+does not answer and why.
 
 Panel images need Grafana's image renderer service. Without it, alerts arrive without a picture.
 

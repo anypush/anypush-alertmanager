@@ -7,7 +7,8 @@ First release.
 - Alerts from Prometheus Alertmanager and Grafana arrive in the anypush app as a question per alert group, with
   Ack and Snooze 1h, and a reply field when an agent hook is set.
 - Ack makes a 15-minute silence that the bridge extends while the alert fires (up to 8 hours) and that ends by
-  itself if the bridge stops. Snooze makes one fixed silence. `ack.mode: local` works without the silence API.
+  itself if the bridge stops. Snooze makes one fixed silence. `ack.mode: local` works without the silence API; an Ack whose silence cannot be made falls back to it
+  for that group alone.
 - Resolved alerts take the question back and say how long they fired.
 - A 1-hour chart of the rule's metric with its threshold (Prometheus), or the panel image (Grafana).
 - A typed reply goes to an agent hook (a signed webhook or a command), which may ask back before it acts.

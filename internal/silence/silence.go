@@ -113,9 +113,11 @@ func (a *API) do(ctx context.Context, method, path string, body any, out any) er
 	return json.Unmarshal(raw, out)
 }
 
-// Status checks that the API answers. Alertmanager has /status; Grafana's has it too.
+// Status checks that the API answers and lets this bridge read silences. It lists silences rather
+// than asking /status: Grafana keeps /status behind alert.notifications.system-status:read, which a
+// service account that may write silences does not need and often does not have.
 func (a *API) Status(ctx context.Context) error {
-	return a.do(ctx, http.MethodGet, "/status", nil, nil)
+	return a.do(ctx, http.MethodGet, "/silences", nil, nil)
 }
 
 // Create makes a silence, or updates the one with s.ID, and returns its id.
