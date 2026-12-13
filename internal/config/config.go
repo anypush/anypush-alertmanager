@@ -22,7 +22,7 @@ import (
 type Config struct {
 	Anypush struct {
 		URL  string `yaml:"url"`  // ANYPUSH_URL, default https://anypush.app
-		Name string `yaml:"name"` // ANYPUSH_NAME, default "Alertmanager (<host>)"
+		Name string `yaml:"name"` // ANYPUSH_NAME, default "Alertmanager (<host>)", "Grafana (<host>)" with grafana.url
 	} `yaml:"anypush"`
 	StateDir string `yaml:"state_dir"` // ANYPUSH_STATE_DIR
 	Listen   string `yaml:"listen"`    // ANYPUSH_LISTEN, default 127.0.0.1:9097
@@ -225,13 +225,22 @@ func Load(path string, env func(string) string) (*Config, error) {
 	return c, c.check()
 }
 
-// DefaultName is the name shown in the app: "Alertmanager (<host>)", or plain "Alertmanager" when the host name says
-// nothing a person would recognise, such as the container ID Docker and Podman give a container as its host name.
-func DefaultName(host string) string {
+// DefaultName is the name shown in the app: "<sender> (<host>)", or the plain sender when the host name says nothing
+// a person would recognise, such as the container ID Docker and Podman give a container as its host name. The sender
+// is "Grafana" when Grafana is configured, else "Alertmanager": the app shows that product's logo beside the name.
+func DefaultName(sender, host string) string {
 	if host == "" || isContainerID(host) {
-		return "Alertmanager"
+		return sender
 	}
-	return "Alertmanager (" + host + ")"
+	return sender + " (" + host + ")"
+}
+
+// HostOfName is the host in a name DefaultName made, or the name itself when it has no "(host)".
+func HostOfName(name string) string {
+	if i := strings.Index(name, " ("); i >= 0 && strings.HasSuffix(name, ")") {
+		return name[i+2 : len(name)-1]
+	}
+	return name
 }
 
 func isContainerID(h string) bool {
@@ -253,7 +262,11 @@ func (c *Config) fill(env func(string) string) {
 	c.Anypush.URL = strings.TrimRight(c.Anypush.URL, "/")
 	if c.Anypush.Name == "" {
 		host, _ := os.Hostname()
-		c.Anypush.Name = DefaultName(host)
+		sender := "Alertmanager"
+		if c.Grafana.URL != "" {
+			sender = "Grafana"
+		}
+		c.Anypush.Name = DefaultName(sender, host)
 	}
 	if c.StateDir == "" {
 		c.StateDir = DefaultStateDir(env)

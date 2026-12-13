@@ -96,8 +96,17 @@ func TestDefaultNameLeavesOutAContainerID(t *testing.T) {
 		strings.Repeat("ab12", 16): "Alertmanager",
 		"deadbeefcafe-1":           "Alertmanager (deadbeefcafe-1)",
 	} {
-		if got := DefaultName(host); got != want {
+		if got := DefaultName("Alertmanager", host); got != want {
 			t.Errorf("DefaultName(%q) = %q, want %q", host, got, want)
+		}
+	}
+	if got := DefaultName("Grafana", "prod-01"); got != "Grafana (prod-01)" {
+		t.Errorf("with Grafana: %q", got)
+	}
+	for name, want := range map[string]string{"Alertmanager (sysmon-01)": "sysmon-01", "Grafana (prod (eu))": "prod (eu)",
+		"Grafana (a (b)": "a (b", "Alertmanager": "Alertmanager", "Alertmanager (fleet monitor)": "fleet monitor"} {
+		if got := HostOfName(name); got != want {
+			t.Errorf("HostOfName(%q) = %q, want %q", name, got, want)
 		}
 	}
 }

@@ -279,7 +279,7 @@ and the environment wins over it. Unknown keys are an error. Every secret also h
 | `ANYPUSH_STORM_CAP` | `20` | Open questions before alerts go into one summary. |
 | `ANYPUSH_WATCHDOG_URL_FILE` | | A plain channel's address. |
 | `ANYPUSH_AGENT_URL` or `_AGENT_COMMAND` | | The agent hook. `_AGENT_TIMEOUT` (10m, at most 15m), `_AGENT_ENV` (names passed on to a command), `_AGENT_FOLLOWUP_SENSITIVE` (true), `_AGENT_FOLLOWUP_LIMIT` (3). |
-| `ANYPUSH_NAME` | `Alertmanager (<host>)`, or `Alertmanager` when the host name is a container ID | The name shown in the app. anypush refuses names that could pass for its own (with words such as admin, support or official); the bridge then uses `Alertmanager`. |
+| `ANYPUSH_NAME` | `Alertmanager (<host>)`, or `Grafana (<host>)` when `ANYPUSH_GRAFANA_URL` is set; the host is left out when it is a container ID | The name shown in the app. A name with the word Alertmanager or Prometheus shows the Prometheus logo beside it, one with Grafana the Grafana logo (in app updates from 2026-12-15; an older app shows the first letter). anypush refuses names that could pass for its own (with words such as admin, support or official); the bridge then uses `Alertmanager` or `Grafana`. |
 | `ANYPUSH_LOG_LEVEL`, `_LOG_FORMAT` | `info`, `json` | |
 
 Profiles (YAML only) change the answers, ringing, `sensitive`, or turn questions into plain notifications (`notify: true`) for alerts that match labels:

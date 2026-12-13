@@ -65,8 +65,8 @@ func TestLoginFallsBackToThePlainNameWhenTheHostNameIsRefused(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if len(names) != 2 || names[1] != fallbackName {
-		t.Fatalf("registered as %q, want the refused name then %q", names, fallbackName)
+	if len(names) != 2 || names[1] != "Alertmanager" {
+		t.Fatalf("registered as %q, want the refused name then %q", names, "Alertmanager")
 	}
 	if got := a.cl.Grant().ClientID; got != "c1" {
 		t.Fatalf("client id %q, want c1", got)

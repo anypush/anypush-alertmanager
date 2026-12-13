@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 (2026-12-14)
+
+- With `ANYPUSH_GRAFANA_URL` set, the default name is `Grafana (<host>)` instead of `Alertmanager (<host>)`.
+  The anypush app shows the Grafana logo beside a name with the word Grafana, and the Prometheus logo beside one
+  with Alertmanager or Prometheus (app updates from 2026-12-15). A name refused by anypush falls back to
+  `Grafana` or `Alertmanager` the same way. An existing connection keeps the name it registered with.
+
 ## 0.1.1 (2026-12-13)
 
 - Metrics: every series the Grafana dashboard reads now exists at zero from the start. Before, an answer, an

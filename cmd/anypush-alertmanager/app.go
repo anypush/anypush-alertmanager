@@ -42,8 +42,14 @@ type app struct {
 
 const metaGrant = "grant"
 
-// fallbackName is the client name used when anypush refuses the configured one.
-const fallbackName = "Alertmanager"
+// fallbackName is the client name used when anypush refuses the configured one: the sender alone, which still
+// names the product whose logo the app shows.
+func (a *app) fallbackName() string {
+	if a.cfg.Grafana.URL != "" {
+		return "Grafana"
+	}
+	return "Alertmanager"
+}
 
 // open opens the state and the anypush client with the saved connection.
 func (a *app) open() error {
@@ -75,10 +81,10 @@ func (a *app) login(ctx context.Context, again bool) error {
 		if clientID == "" {
 			id, err := a.cl.Register(ctx, a.cfg.Anypush.Name)
 			var re *relay.OAuthError
-			if errors.As(err, &re) && re.Code == "invalid_client_metadata" && a.cfg.Anypush.Name != fallbackName {
+			if errors.As(err, &re) && re.Code == "invalid_client_metadata" && a.cfg.Anypush.Name != a.fallbackName() {
 				// anypush refuses names that could pass for its own (a host called "admin-1", say).
-				a.log.Warn("anypush refused the name; using "+fallbackName, "name", a.cfg.Anypush.Name, "err", err)
-				id, err = a.cl.Register(ctx, fallbackName)
+				a.log.Warn("anypush refused the name; using "+a.fallbackName(), "name", a.cfg.Anypush.Name, "err", err)
+				id, err = a.cl.Register(ctx, a.fallbackName())
 			}
 			if err != nil {
 				return fmt.Errorf("registering with %s: %w", a.cfg.Anypush.URL, err)
@@ -208,7 +214,7 @@ func (a *app) logout(ctx context.Context) error {
 // bridgeConfig turns the settings into the bridge's.
 func (a *app) bridgeConfig() (bridge.Config, error) {
 	c := a.cfg
-	host := strings.TrimSuffix(strings.TrimPrefix(c.Anypush.Name, "Alertmanager ("), ")")
+	host := config.HostOfName(c.Anypush.Name)
 	bc := bridge.Config{Host: host, Choices: c.Choices, AckMode: c.Ack.Mode, AckSlice: time.Duration(c.Ack.Slice),
 		AckMax: time.Duration(c.Ack.Max), Expires: time.Duration(c.Expires), StormCap: c.StormCap,
 		RingCritical: *c.RingCritical, Watchdog: c.Watchdog.Alertname, Profiles: c.Profiles,
