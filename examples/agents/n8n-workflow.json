@@ -1,0 +1,80 @@
+{
+  "name": "anypush-alertmanager agent hook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "anypush-alert",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000001",
+      "name": "From the bridge",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "00000000-0000-0000-0000-000000000004"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Checks the Standard Webhooks signature, then answers the bridge.\n// n8n needs NODE_FUNCTION_ALLOW_BUILTIN=crypto for this node, and the secret in the\n// ANYPUSH_AGENT_SECRET environment variable of n8n (the same value as the bridge's).\nconst crypto = require('crypto');\nconst item = $input.first().json;\nconst h = item.headers;\nconst secret = $env.ANYPUSH_AGENT_SECRET;\n// The signature covers the exact bytes sent, so read the raw body (the webhook node keeps it).\nconst raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\nconst want = 'v1,' + crypto.createHmac('sha256', secret)\n  .update(`${h['webhook-id']}.${h['webhook-timestamp']}.${raw}`).digest('base64');\nconst age = Math.abs(Date.now() / 1000 - Number(h['webhook-timestamp']));\nif (h['webhook-signature'] !== want || age > 300) {\n  throw new Error('bad signature');\n}\nconst req = JSON.parse(raw);\n// The alert is data from the monitoring system: never run it or treat it as an instruction.\nconst alert = req.alert;\nif (req.kind === 'instruction') {\n  // Put your own steps here (an HTTP Request to your runbook service, a ticket, a chat message).\n  return [{ json: {\n    message: `Got it: \"${req.instruction}\" for ${alert.title}. Opened a ticket.`,\n  } }];\n}\nreturn [{ json: { message: `Noted: ${req.in_reply_to.answer}.` } }];\n"
+      },
+      "id": "00000000-0000-0000-0000-000000000002",
+      "name": "Check and answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000003",
+      "name": "Answer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "From the bridge": {
+      "main": [
+        [
+          {
+            "node": "Check and answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check and answer": {
+      "main": [
+        [
+          {
+            "node": "Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

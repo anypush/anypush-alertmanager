@@ -1,0 +1,22 @@
+route:
+  receiver: anypush
+  group_by: [alertname, service]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+  routes:
+    - receiver: anypush
+      matchers: ['alertname = "Watchdog"']
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 1m
+
+receivers:
+  - name: anypush
+    webhook_configs:
+      - url: http://anypush:9097/webhook
+        send_resolved: true
+        max_alerts: 20
+        http_config:
+          authorization:
+            credentials_file: /etc/alertmanager/webhook-token

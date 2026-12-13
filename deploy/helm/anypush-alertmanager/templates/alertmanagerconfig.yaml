@@ -1,0 +1,39 @@
+{{- if .Values.alertmanagerConfig.enabled }}
+{{- $c := .Values.alertmanagerConfig }}
+{{- if not $c.groupBy }}{{ fail "alertmanagerConfig.groupBy must not be empty: an Ack silences the whole group" }}{{ end }}
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: {{ include "apam.fullname" . }}
+  labels:
+    {{- include "apam.labels" . | nindent 4 }}
+    {{- with $c.labels }}{{ toYaml . | nindent 4 }}{{ end }}
+spec:
+  route:
+    receiver: anypush
+    groupBy: {{ toJson $c.groupBy }}
+    groupWait: {{ $c.groupWait }}
+    groupInterval: {{ $c.groupInterval }}
+    repeatInterval: {{ $c.repeatInterval }}
+    {{- with $c.matchers }}
+    matchers: {{- toYaml . | nindent 6 }}
+    {{- end }}
+    {{- if $c.watchdog }}
+    routes:
+      - receiver: anypush
+        matchers: [{name: alertname, value: Watchdog, matchType: "="}]
+        groupWait: 0s
+        groupInterval: 1m
+        repeatInterval: 1m
+    {{- end }}
+  receivers:
+    - name: anypush
+      webhookConfigs:
+        - url: http://{{ include "apam.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}/webhook
+          sendResolved: true
+          maxAlerts: 20
+          httpConfig:
+            authorization:
+              type: Bearer
+              credentials: {name: {{ include "apam.secret" . }}, key: token}
+{{- end }}

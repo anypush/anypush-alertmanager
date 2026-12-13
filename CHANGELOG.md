@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+First release.
+
+- Alerts from Prometheus Alertmanager and Grafana arrive in the anypush app as a question per alert group, with
+  Ack and Snooze 1h, and a reply field when an agent hook is set.
+- Ack makes a 15-minute silence that the bridge extends while the alert fires (up to 8 hours) and that ends by
+  itself if the bridge stops. Snooze makes one fixed silence. `ack.mode: local` works without the silence API.
+- Resolved alerts take the question back and say how long they fired.
+- A 1-hour chart of the rule's metric with its threshold (Prometheus), or the panel image (Grafana).
+- A typed reply goes to an agent hook (a signed webhook or a command), which may ask back before it acts.
+- A dead-man's switch through an anypush channel's heartbeat, fed by Alertmanager's Watchdog alert.
+- Login with a QR code or a short code (OAuth device authorization). If anypush refuses the host name in the
+  client name, the bridge registers as `Alertmanager`.
+- Every question and notification carries an idempotency key when anypush accepts one, so a crash between
+  sending and saving does not ask twice.
+- `init`, `doctor`, `test`, `status`, `logout`; `/metrics`, a Grafana dashboard and alert rules for the bridge.
+- Docker image, Helm chart (OCI) with an optional AlertmanagerConfig, systemd unit, compose example.

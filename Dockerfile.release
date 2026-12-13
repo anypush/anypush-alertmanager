@@ -1,0 +1,9 @@
+FROM gcr.io/distroless/static-debian12:nonroot
+ARG TARGETPLATFORM
+COPY ${TARGETPLATFORM}/anypush-alertmanager /usr/local/bin/anypush-alertmanager
+ENV ANYPUSH_STATE_DIR=/var/lib/anypush-alertmanager ANYPUSH_LISTEN=0.0.0.0:9097
+VOLUME /var/lib/anypush-alertmanager
+EXPOSE 9097
+USER nonroot:nonroot
+ENTRYPOINT ["/usr/local/bin/anypush-alertmanager"]
+CMD ["serve"]

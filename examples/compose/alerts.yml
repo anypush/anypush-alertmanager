@@ -1,0 +1,18 @@
+groups:
+  - name: demo
+    rules:
+      - alert: HighLatency
+        expr: checkout_latency_p99_seconds > 1
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: Checkout p99 latency is {{ $value | humanize }}s, above 1s.
+          runbook_url: https://github.com/anypush/anypush-alertmanager/blob/main/examples/compose/RUNBOOK.md
+      # Always firing: the bridge passes each arrival on as a heartbeat to a watchdog channel, if you set one.
+      - alert: Watchdog
+        expr: vector(1)
+        labels:
+          severity: none
+        annotations:
+          summary: Alerting works. This alert always fires.

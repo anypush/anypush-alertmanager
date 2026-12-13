@@ -1,0 +1,44 @@
+# Alert rules for the bridge itself. Route them to a receiver that is NOT the bridge (mail, chat, another
+# pager): an alert about the bridge cannot travel through the bridge.
+groups:
+  - name: anypush-alertmanager
+    rules:
+      - alert: AnypushBridgeDown
+        expr: up{job="anypush-alertmanager"} == 0 or absent(up{job="anypush-alertmanager"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: The anypush bridge is not answering scrapes.
+          description: Alerts sent to the bridge do not reach the phone while it is down.
+      - alert: AnypushBridgeDisconnected
+        expr: anypush_alertmanager_connected == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: The anypush bridge lost its connection to anypush.
+          description: Run "anypush-alertmanager login" on {{ $labels.instance }} and approve the code in the app.
+      - alert: AnypushBridgeErrors
+        expr: sum by (instance, where) (rate(anypush_alertmanager_errors_total[10m])) > 0.05
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'The anypush bridge keeps failing at {{ $labels.where }}.'
+      - alert: AnypushBridgeInboxStuck
+        expr: anypush_alertmanager_inbox_length > 20
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Webhooks are piling up in the bridge's inbox.
+          description: anypush may be unreachable from {{ $labels.instance }}, or the account hit a daily limit.
+      - alert: AnypushBridgeNoWebhooks
+        expr: time() - anypush_alertmanager_last_webhook_timestamp_seconds > 3 * 3600 and anypush_alertmanager_last_webhook_timestamp_seconds > 0
+        for: 0m
+        labels:
+          severity: info
+        annotations:
+          summary: No webhook reached the bridge for 3 hours.
+          description: With a Watchdog route, the bridge hears from Alertmanager every minute. Check the route and the webhook token.

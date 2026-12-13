@@ -1,0 +1,36 @@
+# Install: copy the binary to /usr/local/bin, this file to /etc/systemd/system, then
+#   systemctl daemon-reload && systemctl enable --now anypush-alertmanager
+#   journalctl -u anypush-alertmanager -f      (shows the code to scan the first time)
+# Settings: /etc/anypush-alertmanager/env (ANYPUSH_* variables), optional.
+[Unit]
+Description=anypush bridge for Prometheus Alertmanager and Grafana
+Documentation=https://github.com/anypush/anypush-alertmanager
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/anypush-alertmanager serve
+EnvironmentFile=-/etc/anypush-alertmanager/env
+DynamicUser=yes
+StateDirectory=anypush-alertmanager
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+{"receiver":"anypush","status":"firing","orgId":1,"alerts":[
+ {"status":"firing","labels":{"alertname":"DiskFull","grafana_folder":"Infra","host":"db-1"},
+  "annotations":{"summary":"disk above 90%"},"startsAt":"2026-12-13T10:00:00Z","endsAt":"0001-01-01T00:00:00Z",
+  "generatorURL":"http://grafana:3000/alerting/grafana/abc123/view","fingerprint":"c0ffee0000000001",
+  "silenceURL":"http://grafana:3000/alerting/silence/new?alertmanager=grafana&matcher=alertname%3DDiskFull",
+  "dashboardURL":"http://grafana:3000/d/xyz","panelURL":"http://grafana:3000/d/xyz?viewPanel=2",
+  "values":{"A":93.5,"C":1},"valueString":"[ var='A' labels={host=db-1} value=93.5 ]","ruleUID":"abc123"}],
+ "groupLabels":{"alertname":"DiskFull"},"commonLabels":{"alertname":"DiskFull","grafana_folder":"Infra","host":"db-1"},
+ "commonAnnotations":{"summary":"disk above 90%"},"externalURL":"http://grafana:3000/","version":"1",
+ "groupKey":"{}:{alertname=\"DiskFull\"}","truncatedAlerts":0,"title":"[FIRING:1] DiskFull Infra","state":"alerting",
+ "message":"**Firing**"}

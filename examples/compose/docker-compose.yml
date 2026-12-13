@@ -1,0 +1,72 @@
+# A whole stack on one machine: Prometheus, Alertmanager, Grafana with the dashboard, a demo service whose
+# latency you control, and the bridge.
+#
+#   docker compose up -d
+#   docker compose logs -f anypush        # scan the code it shows with the anypush app
+#   ./slow.sh 2.4                         # make checkout slow: the alert fires in about a minute
+#   ./slow.sh 0.3                         # fast again: the alert resolves
+#
+# The ",z" on the mounts lets SELinux hosts (Fedora, RHEL) read the files; elsewhere it does nothing.
+#
+# Grafana: http://localhost:3000 (admin / admin). Alertmanager: http://localhost:9093. Prometheus: http://localhost:9090
+name: anypush-alertmanager-demo
+
+services:
+  anypush:
+    image: ${ANYPUSH_IMAGE:-ghcr.io/anypush/anypush-alertmanager:latest}
+    restart: unless-stopped
+    environment:
+      ANYPUSH_LISTEN: 0.0.0.0:9097
+      ANYPUSH_WEBHOOK_TOKEN_FILE: /run/secrets/webhook-token
+      ANYPUSH_PROMETHEUS_URL: http://prometheus:9090
+      # Set these to let Ack silence Grafana-managed alerts and to fetch panel images:
+      # ANYPUSH_GRAFANA_URL: http://grafana:3000
+      # ANYPUSH_GRAFANA_TOKEN_FILE: /run/secrets/grafana-token
+    volumes:
+      - anypush:/var/lib/anypush-alertmanager
+      - ./secrets/webhook-token:/run/secrets/webhook-token:ro,z
+    ports:
+      - 127.0.0.1:9097:9097
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command: [--config.file=/etc/prometheus/prometheus.yml, --web.enable-lifecycle]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro,z
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro,z
+      - ../../deploy/prometheus/rules.yml:/etc/prometheus/bridge-rules.yml:ro,z
+    ports:
+      - 127.0.0.1:9090:9090
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    command: [--config.file=/etc/alertmanager/alertmanager.yml, --web.external-url=http://alertmanager:9093]
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro,z
+      - ./secrets/webhook-token:/etc/alertmanager/webhook-token:ro,z
+    ports:
+      - 127.0.0.1:9093:9093
+
+  grafana:
+    image: grafana/grafana:13.3.3
+    restart: unless-stopped
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro,z
+      - ../../deploy/grafana/dashboard.json:/var/lib/grafana/dashboards/anypush.json:ro,z
+    ports:
+      - 127.0.0.1:3000:3000
+
+  # The demo service: busybox serves a metrics file that slow.sh rewrites.
+  checkout:
+    image: busybox:1.37
+    restart: unless-stopped
+    command: [httpd, -f, -p, "8080", -h, /www]
+    volumes:
+      - ./demo:/www:ro,z
+
+volumes:
+  anypush: {}

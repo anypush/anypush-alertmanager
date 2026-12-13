@@ -1,0 +1,52 @@
+version: 2
+project_name: anypush-alertmanager
+
+before:
+  hooks:
+    - go mod tidy -diff
+
+builds:
+  - main: ./cmd/anypush-alertmanager
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }} -X main.commit={{ .ShortCommit }}"]
+    goos: [linux, darwin, windows, freebsd]
+    goarch: [amd64, arm64, arm]
+    goarm: ["7"]
+    ignore:
+      - {goos: darwin, goarch: arm}
+      - {goos: windows, goarch: arm}
+      - {goos: freebsd, goarch: arm}
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - {goos: windows, formats: [zip]}
+    files: [README.md, LICENSE, CHANGELOG.md, deploy/**/*]
+
+checksum:
+  name_template: checksums.txt
+
+dockers_v2:
+  - images: [ghcr.io/anypush/anypush-alertmanager]
+    dockerfile: Dockerfile.release
+    tags: ["{{ .Version }}", "v{{ .Major }}.{{ .Minor }}", latest]
+    platforms: [linux/amd64, linux/arm64]
+    labels:
+      org.opencontainers.image.title: anypush-alertmanager
+      org.opencontainers.image.description: Alerts from Prometheus Alertmanager and Grafana on your phone through anypush
+      org.opencontainers.image.source: https://github.com/anypush/anypush-alertmanager
+      org.opencontainers.image.licenses: MIT
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+
+changelog:
+  use: git
+  filters:
+    exclude: ["^docs:", "^test:"]
+
+release:
+  github: {owner: anypush, name: anypush-alertmanager}
+  footer: |
+    Image: `ghcr.io/anypush/anypush-alertmanager:{{ .Version }}`
+    Chart: `helm install anypush-alertmanager oci://ghcr.io/anypush/charts/anypush-alertmanager --version {{ .Version }}`

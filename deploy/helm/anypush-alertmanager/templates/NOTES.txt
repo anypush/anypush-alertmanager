@@ -1,0 +1,20 @@
+The bridge is starting. The first time, it shows a code to approve in the anypush app:
+
+  kubectl -n {{ .Release.Namespace }} logs statefulset/{{ include "apam.fullname" . }} -f
+
+Scan the QR code in the log with the anypush app (Agents > Connect), or open the address it prints and type
+the code. If the QR code looks broken in your terminal, widen the window or use the address and code.
+
+Check every hop:
+  kubectl -n {{ .Release.Namespace }} exec statefulset/{{ include "apam.fullname" . }} -- anypush-alertmanager doctor
+{{- if .Values.alertmanagerConfig.enabled }}
+
+An AlertmanagerConfig was created. Unless your Alertmanager sets
+  spec.alertmanagerConfigMatcherStrategy.type: None
+only alerts labelled namespace="{{ .Release.Namespace }}" reach the bridge, and Watchdog never does.
+{{- else }}
+
+Point Alertmanager at the bridge (the token is in Secret {{ include "apam.secret" . }}, key "token"):
+  url: http://{{ include "apam.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}/webhook
+or set alertmanagerConfig.enabled=true with prometheus-operator.
+{{- end }}

@@ -1,0 +1,4 @@
+.run/
+/dist/
+/anypush-alertmanager
+*.db

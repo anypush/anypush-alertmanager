@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files: [/etc/prometheus/alerts.yml, /etc/prometheus/bridge-rules.yml]
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: [alertmanager:9093]
+
+scrape_configs:
+  - job_name: checkout
+    metrics_path: /metrics
+    fallback_scrape_protocol: PrometheusText0.0.4   # busybox serves the file without a content type
+    static_configs:
+      - targets: [checkout:8080]
+        labels: {service: checkout}
+  - job_name: anypush-alertmanager
+    static_configs:
+      - targets: [anypush:9097]

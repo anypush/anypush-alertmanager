@@ -1,0 +1,14 @@
+{"receiver":"anypush","status":"firing","alerts":[
+ {"status":"firing","labels":{"alertname":"HighLatency","service":"checkout","instance":"api-1:8080","severity":"critical"},
+  "annotations":{"summary":"p99 latency above 1 s","runbook_url":"https://runbooks.example.com/latency"},
+  "startsAt":"2026-12-13T10:00:00Z","endsAt":"0001-01-01T00:00:00Z",
+  "generatorURL":"http://prometheus:9090/graph?g0.expr=histogram_quantile%280.99%2C+rate%28http_duration_seconds_bucket%5B5m%5D%29%29+%3E+1&g0.tab=1",
+  "fingerprint":"a1b2c3d4e5f60718"},
+ {"status":"firing","labels":{"alertname":"HighLatency","service":"checkout","instance":"api-2:8080","severity":"critical"},
+  "annotations":{"summary":"p99 latency above 1 s"},"startsAt":"2026-12-13T10:02:00Z","endsAt":"0001-01-01T00:00:00Z",
+  "generatorURL":"http://prometheus:9090/graph?g0.expr=x","fingerprint":"b1b2c3d4e5f60718"}],
+ "groupLabels":{"alertname":"HighLatency","service":"checkout"},
+ "commonLabels":{"alertname":"HighLatency","service":"checkout","severity":"critical"},
+ "commonAnnotations":{"summary":"p99 latency above 1 s"},
+ "externalURL":"http://alertmanager:9093","version":"4",
+ "groupKey":"{}/{}:{alertname=\"HighLatency\", service=\"checkout\"}","truncatedAlerts":3}
