@@ -412,6 +412,9 @@ func (c *Client) Refresh(ctx context.Context, used string) error {
 	if g.RefreshToken != used {
 		return nil
 	}
+	// A refresh runs to its end even when the caller gives up: the server may already have rotated the token, and
+	// only the retries below, inside its 30 s grace, can still collect the new one.
+	ctx = context.WithoutCancel(ctx)
 	m, err := c.Metadata(ctx)
 	if err != nil {
 		return err
@@ -419,9 +422,12 @@ func (c *Client) Refresh(ctx context.Context, used string) error {
 	backoff := time.Second
 	var last error
 	for attempt := 0; attempt < 5; attempt++ {
-		status, raw, err := c.form(ctx, m.TokenEndpoint, url.Values{
+		// 5 s an attempt, so four attempts and their waits fit in the grace (0-5, 6-11, 13-18, 22-27 s).
+		actx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		status, raw, err := c.form(actx, m.TokenEndpoint, url.Values{
 			"grant_type": {"refresh_token"}, "refresh_token": {g.RefreshToken}, "client_id": {g.ClientID}, "resource": {c.MCPURL},
 		})
+		cancel()
 		switch {
 		case err == nil && status == http.StatusOK:
 			_, err := c.adopt(g.ClientID, raw)

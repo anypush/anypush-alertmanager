@@ -189,6 +189,12 @@ ANYPUSH_AGENT_URL=https://agent.internal/alert           # a signed webhook (Sta
 ANYPUSH_AGENT_SECRET_FILE=/run/secrets/agent-secret
 ```
 
+A command gets a small environment: `PATH`, `HOME`, `USER`, `LANG`, `TZ`, `TMPDIR`, `XDG_RUNTIME_DIR`,
+`DBUS_SESSION_BUS_ADDRESS`, `ANYPUSH_ASK_ID`, and the names you list in `ANYPUSH_AGENT_ENV`. The bridge's own
+settings (`ANYPUSH_*`) and secrets never reach it. It runs as the bridge's user, so it can read the state
+directory, which holds the bridge's anypush token: for an agent that acts on what alerts say, run it as another
+user (for example `["sudo", "-u", "agent", "/usr/local/bin/my-agent"]`) or behind the webhook hook.
+
 - The agent's answer comes back to the phone.
 - To ask before it acts, the agent answers
   `{"message": "...", "ask": {"question": "Restart api?", "choices": ["Restart", "Leave it"]}}`. That question is
@@ -199,7 +205,8 @@ ANYPUSH_AGENT_SECRET_FILE=/run/secrets/agent-secret
 
 ## Watchdog: know when alerting itself is down
 
-1. In the app, make a plain channel and set **expect a message every 5 min**.
+1. In the app, make a plain channel and set **expect a message every** to the shortest your plan allows: 1 hour
+   on Free, 5 minutes on Plus. That interval is how late the phone can learn that alerting is down.
 2. Give the bridge its address:
 
    ```sh
@@ -260,8 +267,8 @@ and the environment wins over it. Unknown keys are an error. Every secret also h
 | `ANYPUSH_WEBHOOK_USERNAME`, `_PASSWORD_FILE` | | Basic auth instead. |
 | `ANYPUSH_WEBHOOK_HMAC_SECRET_FILE` | | Grafana's HMAC signature. `_HMAC_TIMESTAMP_HEADER` if you set one in Grafana. |
 | `ANYPUSH_WEBHOOK_TLS_CERT`, `_TLS_KEY` | | Serve the webhook over HTTPS. |
-| `ANYPUSH_ALERTMANAGER_URL` | the webhook's `externalURL` | For silences. `_USERNAME`, `_PASSWORD_FILE` if it needs them. |
-| `ANYPUSH_GRAFANA_URL`, `_TOKEN_FILE` | | Grafana silences and panel images. The address the bridge reaches Grafana at; links on Grafana's `root_url` are fetched there. |
+| `ANYPUSH_ALERTMANAGER_URL` | the webhook's `externalURL` | For silences. `_USERNAME`, `_PASSWORD_FILE` if it needs them; with those, the URL is required, because credentials never go to an address a webhook names. |
+| `ANYPUSH_GRAFANA_URL`, `_TOKEN_FILE` | | Grafana silences and panel images. The address the bridge reaches Grafana at; links on Grafana's `root_url` are fetched there. The token needs the URL: it is never sent to an address a webhook names. |
 | `ANYPUSH_PROMETHEUS_URL` | | Draws a chart for each alert. |
 | `ANYPUSH_ACK_MODE` | `auto` | `silence`, `local` (only stops asking; no API needed), or `auto`. |
 | `ANYPUSH_ACK_SLICE`, `_ACK_MAX` | `15m`, `8h` | How long each Ack silence lasts, and how long it may be extended. |
@@ -269,7 +276,7 @@ and the environment wins over it. Unknown keys are an error. Every secret also h
 | `ANYPUSH_RING_CRITICAL` | `true` | |
 | `ANYPUSH_STORM_CAP` | `20` | Open questions before alerts go into one summary. |
 | `ANYPUSH_WATCHDOG_URL_FILE` | | A plain channel's address. |
-| `ANYPUSH_AGENT_URL` or `_AGENT_COMMAND` | | The agent hook. `_AGENT_TIMEOUT` (10m), `_AGENT_FOLLOWUP_SENSITIVE` (true), `_AGENT_FOLLOWUP_LIMIT` (3). |
+| `ANYPUSH_AGENT_URL` or `_AGENT_COMMAND` | | The agent hook. `_AGENT_TIMEOUT` (10m, at most 15m), `_AGENT_ENV` (names passed on to a command), `_AGENT_FOLLOWUP_SENSITIVE` (true), `_AGENT_FOLLOWUP_LIMIT` (3). |
 | `ANYPUSH_NAME` | `Alertmanager (<host>)`, or `Alertmanager` when the host name is a container ID | The name shown in the app. anypush refuses names that could pass for its own (with words such as admin, support or official); the bridge then uses `Alertmanager`. |
 | `ANYPUSH_LOG_LEVEL`, `_LOG_FORMAT` | `info`, `json` | |
 

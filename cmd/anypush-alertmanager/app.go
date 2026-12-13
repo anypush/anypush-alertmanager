@@ -230,12 +230,13 @@ func (a *app) bridgeConfig() (bridge.Config, error) {
 			return bc, fmt.Errorf("agent secret: %w", err)
 		}
 		bc.Hook = &bridge.WebhookHook{URL: c.Agent.URL, Secret: bridge.ReadSecret(secret), UserAgent: userAgent(),
-			HTTP: &http.Client{Timeout: max(time.Duration(c.Agent.Timeout), 10*time.Minute)}}
+			HTTP: &http.Client{Timeout: agentTimeout(c)}}
 	case len(c.Agent.Command) > 0:
-		h, err := bridge.NewCommandHook(c.Agent.Command, time.Duration(c.Agent.Timeout))
+		h, err := bridge.NewCommandHook(c.Agent.Command, agentTimeout(c))
 		if err != nil {
 			return bc, err
 		}
+		h.Env = c.Agent.Env
 		bc.Hook = h
 	}
 	return bc, nil
@@ -266,6 +267,10 @@ func (a *app) apiFor(g *bridge.Group) (bridge.SilenceAPI, error) {
 		pass = p
 	}
 	if base == "" && g.Msg != nil {
+		if token != "" || user != "" || pass != "" {
+			// A webhook may name any host: credentials go only to the configured address.
+			return nil, errors.New("credentials are set but no address for them; set ANYPUSH_GRAFANA_URL or ANYPUSH_ALERTMANAGER_URL")
+		}
 		base = g.Msg.ExternalURL
 	}
 	if base == "" {
@@ -510,4 +515,12 @@ func loopback(addr string) bool {
 	}
 	ip := net.ParseIP(host)
 	return ip != nil && ip.IsLoopback()
+}
+
+// agentTimeout is the configured hook timeout, 10 minutes when none is set (config allows at most 15).
+func agentTimeout(c *config.Config) time.Duration {
+	if t := time.Duration(c.Agent.Timeout); t > 0 {
+		return t
+	}
+	return 10 * time.Minute
 }

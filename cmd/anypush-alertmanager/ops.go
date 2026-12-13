@@ -41,12 +41,16 @@ func (a *app) local(path string) string {
 	return scheme + "://" + net.JoinHostPort(host, port) + path
 }
 
-// running says whether a bridge holds the state directory.
-func (a *app) running() bool {
+// running says whether a bridge holds the state directory. When it returns false with no error, this process
+// has the state open; an error means neither (the directory cannot be read, say).
+func (a *app) running() (bool, error) {
 	if err := a.open(); err != nil {
-		return errors.Is(err, store.ErrLocked) || strings.Contains(err.Error(), "another anypush-alertmanager")
+		if errors.Is(err, store.ErrLocked) || strings.Contains(err.Error(), "another anypush-alertmanager") {
+			return true, nil
+		}
+		return false, err
 	}
-	return false
+	return false, nil
 }
 
 func (a *app) get(ctx context.Context, url string) (int, string, error) {
@@ -80,7 +84,11 @@ func scrape(text, name string) (float64, bool) {
 }
 
 func (a *app) status(ctx context.Context) error {
-	if a.running() {
+	running, err := a.running()
+	if err != nil {
+		return err
+	}
+	if running {
 		code, body, err := a.get(ctx, a.local("/readyz"))
 		if err != nil {
 			fmt.Fprintf(a.out, "A bridge is running with %s, but %s does not answer: %v\n", a.cfg.StateDir, a.local("/readyz"), err)
@@ -177,7 +185,10 @@ func (a *app) doctor(ctx context.Context) (bool, error) {
 	}
 
 	// The connection, and the bridge itself.
-	running := a.running()
+	running, err := a.running()
+	if err != nil {
+		return true, err
+	}
 	if running {
 		code, body, err := a.get(ctx, a.local("/readyz"))
 		switch {
@@ -293,7 +304,9 @@ func (a *app) doctor(ctx context.Context) (bool, error) {
 
 // test sends a sample alert through the running bridge, so the whole path is the real one.
 func (a *app) test(ctx context.Context) error {
-	if !a.running() {
+	if running, err := a.running(); err != nil {
+		return err
+	} else if !running {
 		a.st.Close()
 		return errors.New("start the bridge first (serve), then run test")
 	}

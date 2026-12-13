@@ -40,13 +40,13 @@ type Config struct {
 		TLSKey              string `yaml:"tls_key"`               // ANYPUSH_WEBHOOK_TLS_KEY
 	} `yaml:"webhook"`
 	Alertmanager struct {
-		URL          string `yaml:"url"`           // ANYPUSH_ALERTMANAGER_URL; default: the webhook's externalURL
+		URL          string `yaml:"url"`           // ANYPUSH_ALERTMANAGER_URL; required with credentials; else the webhook's externalURL
 		Username     string `yaml:"username"`      // ANYPUSH_ALERTMANAGER_USERNAME
 		Password     string `yaml:"password"`      // ANYPUSH_ALERTMANAGER_PASSWORD
 		PasswordFile string `yaml:"password_file"` // ANYPUSH_ALERTMANAGER_PASSWORD_FILE
 	} `yaml:"alertmanager"`
 	Grafana struct {
-		URL       string `yaml:"url"`        // ANYPUSH_GRAFANA_URL; default: the webhook's externalURL
+		URL       string `yaml:"url"`        // ANYPUSH_GRAFANA_URL; required with a token; else the webhook's externalURL, without the token
 		Token     string `yaml:"token"`      // ANYPUSH_GRAFANA_TOKEN, a service account token
 		TokenFile string `yaml:"token_file"` // ANYPUSH_GRAFANA_TOKEN_FILE
 	} `yaml:"grafana"`
@@ -72,7 +72,8 @@ type Config struct {
 		Secret            string   `yaml:"secret"`             // ANYPUSH_AGENT_SECRET
 		SecretFile        string   `yaml:"secret_file"`        // ANYPUSH_AGENT_SECRET_FILE
 		Command           []string `yaml:"command"`            // ANYPUSH_AGENT_COMMAND: a JSON array, or words
-		Timeout           Duration `yaml:"timeout"`            // ANYPUSH_AGENT_TIMEOUT, default 10m
+		Timeout           Duration `yaml:"timeout"`            // ANYPUSH_AGENT_TIMEOUT, default 10m, at most 15m
+		Env               []string `yaml:"env"`                // ANYPUSH_AGENT_ENV: names passed on to a command, comma separated
 		FollowupSensitive *bool    `yaml:"followup_sensitive"` // ANYPUSH_AGENT_FOLLOWUP_SENSITIVE, default true
 		FollowupLimit     int      `yaml:"followup_limit"`     // ANYPUSH_AGENT_FOLLOWUP_LIMIT, default 3
 	} `yaml:"agent"`
@@ -205,6 +206,14 @@ func Load(path string, env func(string) string) (*Config, error) {
 		}
 	}
 	dur(&c.Agent.Timeout, "ANYPUSH_AGENT_TIMEOUT")
+	if v := env("ANYPUSH_AGENT_ENV"); v != "" {
+		c.Agent.Env = nil
+		for _, s := range strings.Split(v, ",") {
+			if s = strings.TrimSpace(s); s != "" {
+				c.Agent.Env = append(c.Agent.Env, s)
+			}
+		}
+	}
 	boolp(&c.Agent.FollowupSensitive, "ANYPUSH_AGENT_FOLLOWUP_SENSITIVE")
 	num(&c.Agent.FollowupLimit, "ANYPUSH_AGENT_FOLLOWUP_LIMIT")
 	str(&c.Log.Level, "ANYPUSH_LOG_LEVEL")
@@ -320,6 +329,21 @@ func (c *Config) check() error {
 		if len([]rune(ch)) > 32 {
 			errs = append(errs, fmt.Errorf("choice %q is longer than 32 characters", ch))
 		}
+	}
+	if time.Duration(c.Agent.Timeout) > 15*time.Minute {
+		errs = append(errs, errors.New("agent timeout over 15m"))
+	}
+	for _, k := range c.Agent.Env {
+		if strings.HasPrefix(k, "ANYPUSH_") {
+			errs = append(errs, fmt.Errorf("agent env %s: the bridge's own settings are never passed to the agent", k))
+		}
+	}
+	// A credential only ever goes to an address set here, never to one a webhook names (its externalURL).
+	if (c.Grafana.Token != "" || c.Grafana.TokenFile != "") && c.Grafana.URL == "" {
+		errs = append(errs, errors.New("a Grafana token needs ANYPUSH_GRAFANA_URL: the token is never sent to an address a webhook names"))
+	}
+	if (c.Alertmanager.Username != "" || c.Alertmanager.Password != "" || c.Alertmanager.PasswordFile != "") && c.Alertmanager.URL == "" {
+		errs = append(errs, errors.New("the Alertmanager username or password needs ANYPUSH_ALERTMANAGER_URL: it is never sent to an address a webhook names"))
 	}
 	if c.Ack.Slice != 0 && time.Duration(c.Ack.Slice) < time.Minute {
 		errs = append(errs, errors.New("ack slice under a minute"))

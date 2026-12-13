@@ -172,3 +172,19 @@ func must[T any](v T, err error) T {
 	}
 	return v
 }
+
+func TestHookEnvKeepsSecretsOut(t *testing.T) {
+	t.Setenv("ANYPUSH_WATCHDOG_URL", "https://anypush.app/h/secret")
+	t.Setenv("ANYPUSH_WEBHOOK_TOKEN", "secret")
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "secret")
+	t.Setenv("RESTART_CMD", "podman restart")
+	env := strings.Join(hookEnv([]string{"RESTART_CMD", "ANYPUSH_WEBHOOK_TOKEN"}, 7), "\n")
+	if strings.Contains(env, "secret") {
+		t.Fatalf("a secret reached the hook:\n%s", env)
+	}
+	for _, want := range []string{"RESTART_CMD=podman restart", "ANYPUSH_ASK_ID=7", "PATH="} {
+		if !strings.Contains(env, want) {
+			t.Fatalf("missing %q:\n%s", want, env)
+		}
+	}
+}

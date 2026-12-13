@@ -13,6 +13,7 @@ tapped in the app with the phone unlocked.
 ANYPUSH_AGENT_COMMAND='["/usr/local/bin/restart-hook.py"]'
 RESTART_CMD='["docker", "restart", "{service}"]'
 AGENT_CMD='["my-agent", "--print", "--read-only"]'     # optional
+ANYPUSH_AGENT_ENV=RESTART_CMD,AGENT_CMD,SERVICE_LABEL   # the bridge passes on only these and PATH, HOME, LANG and the like
 ```
 
 The service name comes from the alert's `service` label. Labels are written by whoever controls your metrics, so

@@ -54,8 +54,9 @@ func (c *Client) Call(ctx context.Context, tool string, args any, out any) error
 			}
 			continue
 		case status == http.StatusUnauthorized:
-			c.markLost()
-			return ErrGrantLost
+			// A fresh token refused right after a refresh the server accepted: not a lost grant (only the token
+			// endpoint can say that). Try again later and keep the refresh token.
+			return &RetryError{Err: fmt.Errorf("anypush %s: a new access token was refused (HTTP 401)", tool), Wait: 30 * time.Second}
 		case status == http.StatusTooManyRequests || status >= 500:
 			return &RetryError{Err: fmt.Errorf("anypush %s: HTTP %d", tool, status), Wait: retryAfter}
 		case status != http.StatusOK:

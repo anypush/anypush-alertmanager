@@ -4,6 +4,7 @@
 Set it as the bridge's command hook (no shell is involved):
 
     ANYPUSH_AGENT_COMMAND='["/usr/local/bin/restart-hook.py"]'
+    ANYPUSH_AGENT_ENV=RESTART_CMD,AGENT_CMD,SERVICE_LABEL
 
 On a typed instruction it gathers what it can read without changing anything (optionally by asking a headless
 coding agent, with read-only tools, set in AGENT_CMD), sends that back, and asks "Restart <service>?". Only the

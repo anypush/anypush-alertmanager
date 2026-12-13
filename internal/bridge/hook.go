@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/anypush/anypush-alertmanager/internal/payload"
@@ -194,6 +195,8 @@ type WebhookHook struct {
 	Secret    []byte
 	UserAgent string
 	HTTP      *http.Client
+	once      sync.Once
+	sem       chan struct{}
 }
 
 // ReadSecret reads a Standard Webhooks secret: "whsec_" and base64, or any other text as is.
@@ -217,6 +220,14 @@ func Sign(secret []byte, id string, ts int64, body []byte) string {
 
 // Run posts the request and reads the response.
 func (h *WebhookHook) Run(ctx context.Context, req HookRequest) (HookResponse, error) {
+	// At most two calls at a time, as for a command.
+	h.once.Do(func() { h.sem = make(chan struct{}, 2) })
+	select {
+	case h.sem <- struct{}{}:
+	case <-ctx.Done():
+		return HookResponse{}, ctx.Err()
+	}
+	defer func() { <-h.sem }()
 	body, err := json.Marshal(req)
 	if err != nil {
 		return HookResponse{}, err
@@ -266,7 +277,30 @@ func randHex(n int) string {
 type CommandHook struct {
 	Argv    []string
 	Timeout time.Duration
-	sem     chan struct{}
+	// Env names the variables passed on from the bridge's environment beside the base set (hookBaseEnv).
+	// Nothing else is: the bridge's own secrets (ANYPUSH_*) never reach the hook.
+	Env []string
+	sem chan struct{}
+}
+
+// hookBaseEnv is what a command needs to run at all, and to reach a user's systemd or D-Bus.
+var hookBaseEnv = []string{"PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TZ", "TMPDIR",
+	"XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"}
+
+// hookEnv builds the command's environment from an allowlist. ANYPUSH_* is never passed, even when named.
+func hookEnv(extra []string, askID int64) []string {
+	var env []string
+	seen := map[string]bool{}
+	for _, k := range append(append([]string{}, hookBaseEnv...), extra...) {
+		if k == "" || seen[k] || strings.HasPrefix(k, "ANYPUSH_") {
+			continue
+		}
+		seen[k] = true
+		if v, ok := os.LookupEnv(k); ok {
+			env = append(env, k+"="+v)
+		}
+	}
+	return append(env, "ANYPUSH_ASK_ID="+strconv.FormatInt(askID, 10))
 }
 
 // NewCommandHook makes a command hook that runs at most two at a time.
@@ -299,7 +333,7 @@ func (h *CommandHook) Run(ctx context.Context, req HookRequest) (HookResponse, e
 	var out, errb limited
 	out.max, errb.max = 64<<10, 8<<10
 	cmd.Stdout, cmd.Stderr = &out, &errb
-	cmd.Env = append(os.Environ(), "ANYPUSH_ASK_ID="+strconv.FormatInt(req.AskID, 10))
+	cmd.Env = hookEnv(h.Env, req.AskID)
 	cmd.WaitDelay = 5 * time.Second
 	if err := cmd.Run(); err != nil {
 		tail := strings.TrimSpace(errb.String())

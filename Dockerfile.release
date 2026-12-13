@@ -1,6 +1,9 @@
 FROM gcr.io/distroless/static-debian12:nonroot
 ARG TARGETPLATFORM
 COPY ${TARGETPLATFORM}/anypush-alertmanager /usr/local/bin/anypush-alertmanager
+# The state directory belongs to nonroot (an empty 0700 directory: nonroot's own home), so a new named volume is
+# created writable for it.
+COPY --from=gcr.io/distroless/static-debian12:nonroot --chown=65532:65532 /home/nonroot /var/lib/anypush-alertmanager
 ENV ANYPUSH_STATE_DIR=/var/lib/anypush-alertmanager ANYPUSH_LISTEN=0.0.0.0:9097
 VOLUME /var/lib/anypush-alertmanager
 EXPOSE 9097

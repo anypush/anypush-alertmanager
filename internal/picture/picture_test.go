@@ -230,7 +230,7 @@ func TestGrafanaRenderSendsTheTokenOnlyToGrafana(t *testing.T) {
 		_, _ = w.Write(pngBytes)
 	}))
 	defer storage.Close()
-	mk := &Maker{GrafanaToken: "glsa_x", HTTP: storage.Client()}
+	mk := &Maker{GrafanaURL: grafana.URL, GrafanaToken: "glsa_x", HTTP: storage.Client()}
 
 	_, ct, err := mk.Picture(context.Background(), grafanaMessage(grafana.URL, "", grafana.URL+"/d/abc/disk?viewPanel=2"))
 	if err != nil || ct != "image/png" || auth[0] != "Bearer glsa_x" {
@@ -251,5 +251,23 @@ func TestFetchRefusesWhatIsNotAnImage(t *testing.T) {
 	mk := &Maker{HTTP: srv.Client()}
 	if _, _, err := mk.Picture(context.Background(), grafanaMessage("https://grafana.local", srv.URL+"/x.png", "")); err == nil {
 		t.Fatal("took HTML as a picture")
+	}
+}
+
+// The payload's externalURL is whatever the sender says: the token goes only to the configured Grafana.
+func TestTokenIsNotSentToTheAddressInThePayload(t *testing.T) {
+	var auth []string
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = append(auth, r.URL.Path+" "+r.Header.Get("Authorization"))
+		_, _ = w.Write(pngBytes)
+	}))
+	defer other.Close()
+	mk := &Maker{GrafanaToken: "glsa_x", HTTP: other.Client()}
+	_, _, _ = mk.Picture(context.Background(), grafanaMessage(other.URL, other.URL+"/public/img/a.png", other.URL+"/d/abc/disk?viewPanel=2"))
+	_, _, _ = mk.Picture(context.Background(), grafanaMessage(other.URL, "", other.URL+"/d/abc/disk?viewPanel=2"))
+	for _, a := range auth {
+		if strings.Contains(a, "glsa_x") {
+			t.Fatalf("token sent to the payload's address: %v", auth)
+		}
 	}
 }

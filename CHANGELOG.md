@@ -21,3 +21,10 @@ First release.
   sending and saving does not ask twice.
 - `init`, `doctor`, `test`, `status`, `logout`; `/metrics`, a Grafana dashboard and alert rules for the bridge.
 - Docker image, Helm chart (OCI) with an optional AlertmanagerConfig, systemd unit, compose example.
+- Credentials (a Grafana token, Alertmanager basic auth) go only to an address set in the configuration, never to
+  the `externalURL` a webhook names; setting them without the address is a configuration error.
+- An agent command gets a small environment (PATH, HOME, locale and the like, plus the names in
+  `ANYPUSH_AGENT_ENV`), never the bridge's own `ANYPUSH_*` settings. `ANYPUSH_AGENT_TIMEOUT` is honored, up to 15 min.
+- Only the token endpoint can end the connection: an access token refused twice is retried later, and a refresh
+  that has started runs to its end inside the server's grace period.
+- The image's state directory belongs to the nonroot user, so a new Docker volume is writable.

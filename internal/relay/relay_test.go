@@ -28,6 +28,7 @@ type fakeAnypush struct {
 	access    map[string]bool   // valid access tokens
 	calls     []map[string]any  // tool calls
 	toolText  string            // when set, tools/call answers isError with this text
+	refuseMCP bool              // the MCP endpoint answers 401 to every token
 	forms     []tokForm         // token endpoint requests
 	tokens    map[string]string // access token -> refresh token at issue
 }
@@ -120,7 +121,7 @@ func newFake(t *testing.T) *fakeAnypush {
 	mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
 		tok := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 		f.mu.Lock()
-		ok := f.access[tok]
+		ok := f.access[tok] && !f.refuseMCP
 		f.mu.Unlock()
 		if !ok {
 			w.WriteHeader(401)
@@ -338,5 +339,42 @@ func TestMetadataNeverFollowsAnotherHost(t *testing.T) {
 	c := New(srv.URL, "test", func(Grant) error { return nil })
 	if _, err := c.Metadata(t.Context()); err == nil || !strings.Contains(err.Error(), "is not on") {
 		t.Fatalf("err = %v, want a refusal", err)
+	}
+}
+
+func TestRepeated401KeepsTheGrant(t *testing.T) {
+	f := newFake(t)
+	c, _, _ := client(t, f)
+	login(t, c)
+	f.mu.Lock()
+	f.refuseMCP = true
+	f.mu.Unlock()
+	_, err := c.SendNotify(context.Background(), Notify{Message: "x"}, Features{})
+	var re *RetryError
+	if !errors.As(err, &re) || errors.Is(err, ErrGrantLost) {
+		t.Fatalf("err %#v", err)
+	}
+	if !c.GrantValid() || c.Grant().RefreshToken == "" {
+		t.Fatalf("a refused access token lost the grant: %+v", c.Grant())
+	}
+	f.mu.Lock()
+	f.refuseMCP = false
+	f.mu.Unlock()
+	if _, err := c.SendNotify(context.Background(), Notify{Message: "x"}, Features{}); err != nil {
+		t.Fatalf("after the server recovered: %v", err)
+	}
+}
+
+func TestRefreshOutlivesItsCaller(t *testing.T) {
+	f := newFake(t)
+	c, _, _ := client(t, f)
+	login(t, c)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := c.Refresh(ctx, "rt-1"); err != nil {
+		t.Fatalf("refresh with a cancelled caller: %v", err)
+	}
+	if c.Grant().RefreshToken == "rt-1" {
+		t.Fatal("not rotated")
 	}
 }

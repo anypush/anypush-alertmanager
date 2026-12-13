@@ -111,8 +111,10 @@ func (mk *Maker) chart(ctx context.Context, m *payload.Message) ([]byte, error) 
 // grafana uses the alert's imageURL when it has one, else the render API for its panel.
 func (mk *Maker) grafana(ctx context.Context, m *payload.Message) ([]byte, string, error) {
 	base := mk.GrafanaURL
+	// The token goes only to the configured Grafana, never to an address the webhook names.
+	token := mk.GrafanaToken
 	if base == "" {
-		base = m.ExternalURL
+		base, token = m.ExternalURL, ""
 	}
 	gu, err := url.Parse(strings.TrimRight(base, "/"))
 	if err != nil || gu.Host == "" {
@@ -138,19 +140,19 @@ func (mk *Maker) grafana(ctx context.Context, m *payload.Message) ([]byte, strin
 			continue
 		}
 		if own := rebase(gu, ext, iu); own != nil {
-			return mk.fetch(ctx, own.String(), mk.GrafanaToken)
+			return mk.fetch(ctx, own.String(), token)
 		}
 		if iu.Scheme == "https" {
 			// External image storage (S3, GCS, Azure): fetched without Grafana's token.
 			return mk.fetch(ctx, a.ImageURL, "")
 		}
 	}
-	if mk.GrafanaToken == "" {
+	if token == "" {
 		return nil, "", ErrNone
 	}
 	for _, a := range alerts {
 		if u := renderURL(gu, ext, a.PanelURL); u != "" {
-			return mk.fetch(ctx, u, mk.GrafanaToken)
+			return mk.fetch(ctx, u, token)
 		}
 	}
 	return nil, "", ErrNone
@@ -234,9 +236,9 @@ func (mk *Maker) fetch(ctx context.Context, u, token string) ([]byte, string, er
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	hc := *mk.HTTP
-	// Never follow a redirect with the token, and never to another host.
+	// Follow a redirect only on the same host and scheme, so the token is never sent elsewhere or in the clear.
 	hc.CheckRedirect = func(r *http.Request, via []*http.Request) error {
-		if len(via) > 3 || r.URL.Host != via[0].URL.Host {
+		if len(via) > 3 || r.URL.Host != via[0].URL.Host || r.URL.Scheme != via[0].URL.Scheme {
 			return http.ErrUseLastResponse
 		}
 		return nil

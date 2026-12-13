@@ -9,10 +9,13 @@ persistence:
   storageClass: ""   # the cluster default
 
 webhook:
-  # The token Alertmanager sends. Empty: the chart makes one and keeps it across upgrades.
+  # The token Alertmanager sends. Empty: the chart makes one and keeps it across `helm upgrade`.
+  # Argo CD, Flux and `helm template` cannot read the old one back and would make a new one at every
+  # render, which the running bridge does not know: with those, set token or existingSecret.
   token: ""
   existingSecret: ""     # a Secret with the key "token" instead
-  # Grafana's webhook HMAC signature, optional: a Secret with the key "hmac".
+  # Grafana's webhook HMAC key, optional. With existingSecret, put the key in that Secret under "hmac"
+  # and set hmacSecret to any value, so the bridge looks for it.
   hmacSecret: ""
 
 # Extra settings as ANYPUSH_* variables. See the README for every one.

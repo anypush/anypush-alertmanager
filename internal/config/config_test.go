@@ -101,3 +101,33 @@ func TestDefaultNameLeavesOutAContainerID(t *testing.T) {
 		}
 	}
 }
+
+func TestCredentialsNeedTheirAddress(t *testing.T) {
+	for env, want := range map[string]string{
+		"ANYPUSH_GRAFANA_TOKEN":         "GRAFANA_URL",
+		"ANYPUSH_ALERTMANAGER_PASSWORD": "ALERTMANAGER_URL",
+		"ANYPUSH_AGENT_TIMEOUT":         "15m",
+		"ANYPUSH_AGENT_ENV":             "ANYPUSH_",
+	} {
+		v := map[string]string{"ANYPUSH_STATE_DIR": t.TempDir()}
+		switch env {
+		case "ANYPUSH_AGENT_TIMEOUT":
+			v[env] = "1h"
+		case "ANYPUSH_AGENT_ENV":
+			v[env] = "PATH,ANYPUSH_WATCHDOG_URL"
+		default:
+			v[env] = "secret"
+		}
+		if _, err := Load("", envOf(v)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", env, err)
+		}
+	}
+	c, err := Load("", envOf(map[string]string{"ANYPUSH_STATE_DIR": t.TempDir(), "ANYPUSH_GRAFANA_URL": "http://g:3000",
+		"ANYPUSH_GRAFANA_TOKEN": "secret", "ANYPUSH_AGENT_ENV": "RESTART_CMD, SERVICE_LABEL"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(c.Agent.Env, "|") != "RESTART_CMD|SERVICE_LABEL" {
+		t.Fatalf("env %q", c.Agent.Env)
+	}
+}
