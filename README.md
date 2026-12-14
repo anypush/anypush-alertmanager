@@ -16,7 +16,7 @@ It works with [anypush](https://anypush.app), an app for Android and iPhone.
 - **Hand it to your agent.** Type "find out why" in the reply field. Your agent gets the alert, and it asks on
   your phone before it changes anything.
 - **It tells you when alerting is down.** Alertmanager's Watchdog alert keeps a heartbeat channel quiet. If
-  Prometheus, Alertmanager, the bridge or the network stops, the phone says so.
+  Prometheus, Alertmanager, the bridge or the network stops, the phone says so. That channel needs Plus.
 - **A picture of the problem.** Each alert carries a one-hour chart of the rule's metric with its threshold, or
   the Grafana panel.
 
@@ -209,8 +209,9 @@ user (for example `["sudo", "-u", "agent", "/usr/local/bin/my-agent"]`) or behin
 
 ## Watchdog: know when alerting itself is down
 
-1. In the app, make a plain channel and set **expect a message every** to the shortest your plan allows: 1 hour
-   on Free, 5 minutes on Plus. That interval is how late the phone can learn that alerting is down.
+1. In the app, make a plain channel and set **expect a message every** to 5 minutes. That interval is how late
+   the phone can learn that alerting is down. This channel comes on top of the bridge, so it needs Plus: the Free
+   plan holds one channel or one agent, and the bridge is that one.
 2. Give the bridge its address:
 
    ```sh
@@ -307,8 +308,8 @@ profiles:
 - **Ack is a silence**, and a silence quiets the group for every receiver, not only for your phone.
 - Ringing happens at most 3 times an hour per agent, and only when you allow high priority for the bridge in the
   app. New agents follow quiet hours: turn that off for the bridge if critical alerts must come through at night.
-- Each agent has a daily limit, which you can change in the app. The free plan connects 2 agents, and the bridge
-  uses one.
+- Each agent has a daily limit, which you can change in the app. The Free plan holds one channel or one connected
+  agent, counted together. The bridge fits on its own; the watchdog channel or a second agent needs Plus.
 - Android shows two answers beside Reply in the notification. More answers are picked in the app. On an iPhone,
   tapping the notification opens the app.
 - Everyone you share the bridge with can Ack and instruct the agent. The names shown are display names that
